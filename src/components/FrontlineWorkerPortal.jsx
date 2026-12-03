@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { 
   Mic, MicOff, Check, AlertCircle, Pill, BedDouble, 
   UserCheck, Send, Sparkles, Phone, Compass, Volume2, Plus, Minus,
-  Wifi, WifiOff, RefreshCw, Database, CheckCircle2
+  Wifi, WifiOff, RefreshCw, Database, CheckCircle2, Truck, Activity, X
 } from 'lucide-react';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { queueOfflineMutation } from '../utils/offlineDb';
+import AiSymptomChecker from './AiSymptomChecker';
+import AmbulanceFleetTracker from './AmbulanceFleetTracker';
 
 export const FRONTLINE_FACILITIES = [
   { id: "fac-phc-01", name: "PHC Meghraj (Dengue Epicenter)" },
@@ -28,6 +30,8 @@ export default function FrontlineWorkerPortal({
   const [selectedSyndrome, setSelectedSyndrome] = useState('Acute Diarrhea & Dehydration');
   const [detectedStockout, setDetectedStockout] = useState('Oral Rehydration Salts (ORS)');
   const [confirmationNotice, setConfirmationNotice] = useState('');
+  const [showAiTriageModal, setShowAiTriageModal] = useState(false);
+  const [showAmbulanceTrackerModal, setShowAmbulanceTrackerModal] = useState(false);
 
   // Speech Recognition Hook with Hindi (hi-IN)
   const [speechLanguage, setSpeechLanguage] = useState('hi-IN');
@@ -264,6 +268,47 @@ export default function FrontlineWorkerPortal({
               <RefreshCw size={12} /> Sync Outbox ({offlineSyncState.pendingCount})
             </button>
           )}
+
+          {/* Quick AI Triage & Ambulance Referral Triggers */}
+          <button
+            onClick={() => setShowAiTriageModal(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: '8px',
+              border: '1.5px solid #ea580c',
+              background: '#fff7ed',
+              color: '#9a3412',
+              fontSize: '11px',
+              fontWeight: 800,
+              cursor: 'pointer'
+            }}
+          >
+            <Sparkles size={13} color="#ea580c" />
+            <span>AI Clinical Triage</span>
+          </button>
+
+          <button
+            onClick={() => setShowAmbulanceTrackerModal(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: '8px',
+              border: '1.5px solid #dc2626',
+              background: '#fef2f2',
+              color: '#991b1b',
+              fontSize: '11px',
+              fontWeight: 800,
+              cursor: 'pointer'
+            }}
+          >
+            <Truck size={13} color="#dc2626" />
+            <span>108 Ambulance Referral</span>
+          </button>
         </div>
       </div>
 
@@ -588,6 +633,131 @@ export default function FrontlineWorkerPortal({
           ))}
         </div>
       </div>
+
+      {/* MODAL 1: AI CLINICAL TRIAGE ADVISOR */}
+      {showAiTriageModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(14, 36, 57, 0.75)',
+          backdropFilter: 'blur(5px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 2500,
+          padding: '20px'
+        }}>
+          <div style={{
+            maxWidth: '850px',
+            width: '100%',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            background: '#ffffff',
+            borderRadius: '16px',
+            position: 'relative',
+            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '14px 20px',
+              background: '#0e2439',
+              color: 'white',
+              borderTopLeftRadius: '14px',
+              borderTopRightRadius: '14px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '14px' }}>
+                <Sparkles size={18} color="#ea580c" />
+                <span>AI Clinical Differential Triage & Requisition Advisor</span>
+              </div>
+              <button
+                onClick={() => setShowAiTriageModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px' }}>
+              <AiSymptomChecker
+                facilities={facilities}
+                onSendToFrontlineQueue={(triagedItem) => {
+                  setSelectedSyndrome(triagedItem.syndrome);
+                  if (triagedItem.suggested_rx) {
+                    if (triagedItem.suggested_rx.includes('Artesunate')) setDetectedStockout('Inj. Artesunate 60mg');
+                    else if (triagedItem.suggested_rx.includes('ORS')) setDetectedStockout('Oral Rehydration Salts (ORS)');
+                    else if (triagedItem.suggested_rx.includes('Paracetamol')) setDetectedStockout('Paracetamol IV Infusion');
+                  }
+                  setShowAiTriageModal(false);
+                  setConfirmationNotice(`✓ Auto-populated clinic form with triaged syndrome: ${triagedItem.syndrome}`);
+                  setTimeout(() => setConfirmationNotice(''), 5000);
+                }}
+                onCallAmbulance={() => {
+                  setShowAiTriageModal(false);
+                  setShowAmbulanceTrackerModal(true);
+                }}
+                currentLang="hi"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: 108 AMBULANCE FLEET TRACKER & REFERRAL */}
+      {showAmbulanceTrackerModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(14, 36, 57, 0.75)',
+          backdropFilter: 'blur(5px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 2500,
+          padding: '20px'
+        }}>
+          <div style={{
+            maxWidth: '900px',
+            width: '100%',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            background: '#ffffff',
+            borderRadius: '16px',
+            position: 'relative',
+            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '14px 20px',
+              background: '#0e2439',
+              color: 'white',
+              borderTopLeftRadius: '14px',
+              borderTopRightRadius: '14px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '14px' }}>
+                <Truck size={18} color="#dc2626" />
+                <span>108 Emergency Ambulance Referral & Deadhead Fleet Dispatch</span>
+              </div>
+              <button
+                onClick={() => setShowAmbulanceTrackerModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px' }}>
+              <AmbulanceFleetTracker
+                facilities={facilities}
+                currentLang="hi"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

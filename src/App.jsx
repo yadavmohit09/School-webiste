@@ -18,6 +18,7 @@ import FrontlineWorkerPortal from './components/FrontlineWorkerPortal';
 import CitizenPortal from './components/CitizenPortal';
 import LanguageSelector from './components/LanguageSelector';
 import { useOfflineSync } from './hooks/useOfflineSync';
+import { INITIAL_GRIEVANCES } from './components/GrievanceManagement';
 
 export default function App() {
   const [activeRole, setActiveRole] = useState(() => {
@@ -37,6 +38,7 @@ export default function App() {
   const [inventory, setInventory] = useState(INITIAL_INVENTORY);
   const [symptomLogs, setSymptomLogs] = useState(RECENT_SYMPTOM_LOGS);
   const [approvedDispatches, setApprovedDispatches] = useState({});
+  const [grievances, setGrievances] = useState(INITIAL_GRIEVANCES);
   const [systemNotification, setSystemNotification] = useState("");
 
   useEffect(() => {
@@ -206,8 +208,27 @@ export default function App() {
     setInventory(INITIAL_INVENTORY);
     setSymptomLogs(RECENT_SYMPTOM_LOGS);
     setApprovedDispatches({});
+    setGrievances(INITIAL_GRIEVANCES);
     setSystemNotification("District data reset to default monsoon outbreak benchmark.");
     setTimeout(() => setSystemNotification(""), 3500);
+  };
+
+  // Action: Add Citizen Grievance
+  const handleAddGrievance = (newGrv) => {
+    setGrievances(prev => [newGrv, ...prev]);
+    setSystemNotification(`🚨 PUBLIC HEALTH GRIEVANCE REGISTERED: Ticket #${newGrv.ticketId} (${newGrv.facilityName} - ${newGrv.category})`);
+    setTimeout(() => setSystemNotification(""), 6000);
+  };
+
+  // Action: Resolve Citizen Grievance
+  const handleResolveGrievance = (ticketId) => {
+    setGrievances(prev => prev.map(g => g.ticketId === ticketId ? {
+      ...g,
+      status: 'RESOLVED',
+      resolutionRemarks: 'Action taken by DHO. Stock replenished / Staff redeployed.'
+    } : g));
+    setSystemNotification(`✓ Grievance ${ticketId} resolved with official public audit remarks.`);
+    setTimeout(() => setSystemNotification(""), 4500);
   };
 
   // Dedicated, 100% fail-safe navigation handler for DHO Command Center (Home Page)
@@ -451,6 +472,9 @@ export default function App() {
           <CitizenPortal 
             facilities={facilities} 
             onSwitchToDho={handleSwitchToDho} 
+            onSendToFrontlineQueue={handleAddSymptomLog}
+            onGrievanceCreated={handleAddGrievance}
+            grievances={grievances}
           />
         ) : activeRole === 'DHO_COMMAND' ? (
           <DhoCommandDashboard 
@@ -463,6 +487,8 @@ export default function App() {
             inventory={inventory}
             onAuthorizeFefoDispatch={handleAuthorizeFefoDispatch}
             onExecuteOutbreakProtocol={handleExecuteOutbreakProtocol}
+            grievances={grievances}
+            onResolveGrievance={handleResolveGrievance}
           />
         ) : (
           <FrontlineWorkerPortal 

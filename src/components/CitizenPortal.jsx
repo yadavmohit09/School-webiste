@@ -2,17 +2,20 @@ import React, { useState, useMemo } from 'react';
 import { 
   Building2, Stethoscope, PhoneCall, CheckCircle2, AlertCircle, 
   Clock, ShieldCheck, MapPin, Pill, TestTube2, AlertTriangle, 
-  ExternalLink, ArrowLeft, HeartPulse, Sparkles, Globe
+  ExternalLink, ArrowLeft, HeartPulse, Sparkles, Globe, Truck, FileText
 } from 'lucide-react';
+import AiSymptomChecker from './AiSymptomChecker';
+import AmbulanceFleetTracker from './AmbulanceFleetTracker';
+import GrievanceManagement from './GrievanceManagement';
 
-export default function CitizenPortal({ facilities = [], onSwitchToDho }) {
-  // Cascading Administrative Selectors
-  const [selectedDistrict, setSelectedDistrict] = useState('Devgadh District');
-  const [selectedBlock, setSelectedBlock] = useState('Kadana Block');
-  const [selectedFacilityId, setSelectedFacilityId] = useState('fac-phc-01'); // Default PHC Meghraj
-
-  // Multi-lingual localization
-  const [lang, setLang] = useState('hi'); // 'hi' | 'en' | 'gu'
+export default function CitizenPortal({ 
+  facilities = [], 
+  onSwitchToDho,
+  onSendToFrontlineQueue,
+  onGrievanceCreated,
+  grievances = []
+}) {
+  const [activeCitizenTab, setActiveCitizenTab] = useState('FACILITIES'); // 'FACILITIES' | 'SYMPTOM_CHECKER' | 'AMBULANCE' | 'GRIEVANCES'
 
   const i18n = {
     en: {
@@ -383,6 +386,81 @@ export default function CitizenPortal({ facilities = [], onSwitchToDho }) {
         gap: '20px'
       }}>
         
+        {/* CITIZEN PORTAL FEATURE NAVIGATION TABS */}
+        <div style={{
+          display: 'flex',
+          background: '#ffffff',
+          borderRadius: '12px',
+          padding: '6px',
+          border: '1px solid #e7ded0',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+          overflowX: 'auto',
+          gap: '6px'
+        }}>
+          {[
+            { id: 'FACILITIES', labelHi: '🏥 स्वास्थ्य केंद्र एवं दवाइयां', labelEn: '🏥 Clinics & Medicines' },
+            { id: 'SYMPTOM_CHECKER', labelHi: '🤖 एआई लक्षण जांच व ट्राइएज', labelEn: '🤖 AI Symptom Checker' },
+            { id: 'AMBULANCE', labelHi: '🚑 108 एम्बुलेंस लाइव ट्रैकर', labelEn: '🚑 108 Ambulance Tracker' },
+            { id: 'GRIEVANCES', labelHi: '⚖️ जन शिकायत एवं निवारण', labelEn: '⚖️ Grievance Redressal' }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveCitizenTab(tab.id)}
+              style={{
+                flex: 1,
+                minWidth: '180px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                padding: '10px 16px',
+                borderRadius: '8px',
+                border: activeCitizenTab === tab.id ? '1.5px solid #ea580c' : '1px solid transparent',
+                background: activeCitizenTab === tab.id ? 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)' : 'transparent',
+                color: activeCitizenTab === tab.id ? '#ffffff' : '#44403c',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                boxShadow: activeCitizenTab === tab.id ? '0 2px 8px rgba(234, 88, 12, 0.25)' : 'none',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <span>{lang === 'hi' ? tab.labelHi : tab.labelEn}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* TAB 2: AI SYMPTOM CHECKER */}
+        {activeCitizenTab === 'SYMPTOM_CHECKER' && (
+          <AiSymptomChecker 
+            facilities={facilities}
+            onSendToFrontlineQueue={onSendToFrontlineQueue}
+            onCallAmbulance={() => setActiveCitizenTab('AMBULANCE')}
+            currentLang={lang}
+          />
+        )}
+
+        {/* TAB 3: LIVE 108 AMBULANCE FLEET TRACKER */}
+        {activeCitizenTab === 'AMBULANCE' && (
+          <AmbulanceFleetTracker 
+            facilities={facilities}
+            currentLang={lang}
+          />
+        )}
+
+        {/* TAB 4: CITIZEN PUBLIC HEALTH GRIEVANCES */}
+        {activeCitizenTab === 'GRIEVANCES' && (
+          <GrievanceManagement 
+            facilities={facilities}
+            onGrievanceCreated={onGrievanceCreated}
+            currentLang={lang}
+          />
+        )}
+
+        {/* TAB 1: EXISTING CLINICS & ESSENTIAL MEDICINES AVAILABILITY */}
+        {activeCitizenTab === 'FACILITIES' && (
+          <>
         {/* Cascade Dropdowns Selector Box */}
         <div style={{
           background: '#ffffff',
@@ -838,6 +916,8 @@ export default function CitizenPortal({ facilities = [], onSwitchToDho }) {
             </a>
           </div>
         </div>
+        </>
+        )}
 
       </main>
 

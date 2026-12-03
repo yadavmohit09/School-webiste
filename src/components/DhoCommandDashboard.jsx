@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { 
-  AlertTriangle, ShieldAlert, Truck, Activity, Users, BedDouble, 
+  AlertTriangle, ShieldAlert, ShieldCheck, Truck, Activity, Users, BedDouble, 
   MapPin, CheckCircle2, RefreshCw, Volume2, ArrowRight, Clock,
   FileText, Sparkles, Navigation, HeartPulse, ChevronRight, Phone,
   Send, ExternalLink, Printer, Check, Calendar, Pill, Flame, Bug, Droplets, Fuel, PackageCheck
@@ -16,6 +16,8 @@ import { createEscalationDispatch } from '../utils/escalationDispatcher';
 import { solveFefoRebalancing } from '../engine/fefoEngine';
 import { detectSpatialOutbreaks } from '../engine/spatialOutbreakDetector';
 import { matchDeadheadAmbulance } from '../engine/deadheadRouter';
+import GrievanceManagement from './GrievanceManagement';
+import AmbulanceFleetTracker from './AmbulanceFleetTracker';
 
 export default function DhoCommandDashboard({ 
   facilities, 
@@ -26,7 +28,9 @@ export default function DhoCommandDashboard({
   symptomLogs,
   inventory,
   onAuthorizeFefoDispatch,
-  onExecuteOutbreakProtocol
+  onExecuteOutbreakProtocol,
+  grievances = [],
+  onResolveGrievance
 }) {
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -460,6 +464,54 @@ export default function DhoCommandDashboard({
           >
             <Volume2 size={16} color="#facc15" />
             <span>6. {isSpeaking ? 'Stop Audio' : 'Audio Digest'}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              scrollToSection('grievances-section');
+              showDhoToast('⚖️ Navigating to Citizen Public Health Grievances & Quality Oversight');
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '10px 14px',
+              borderRadius: '8px',
+              background: 'rgba(59, 130, 246, 0.15)',
+              border: '1px solid rgba(59, 130, 246, 0.4)',
+              color: '#93c5fd',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <FileText size={16} color="#60a5fa" />
+            <span>7. Grievances ({grievances.length})</span>
+          </button>
+
+          <button
+            onClick={() => {
+              scrollToSection('ambulance-section');
+              showDhoToast('🚑 Navigating to 108 Emergency Ambulance & Deadhead Logistics');
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '10px 14px',
+              borderRadius: '8px',
+              background: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid rgba(239, 68, 68, 0.4)',
+              color: '#fca5a5',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <Truck size={16} color="#f87171" />
+            <span>8. Ambulance Grid</span>
           </button>
 
         </div>
@@ -1627,6 +1679,24 @@ export default function DhoCommandDashboard({
           </div>
 
         </div>
+      </div>
+
+      {/* CITIZEN PUBLIC HEALTH GRIEVANCES & QUALITY CELL (DHO Oversight) */}
+      <div id="grievances-section">
+        <GrievanceManagement
+          facilities={facilities}
+          isOfficerMode={true}
+          grievances={grievances}
+          onResolveGrievance={onResolveGrievance}
+        />
+      </div>
+
+      {/* 108 AMBULANCE FLEET & DEADHEAD ZERO-COST LOGISTICS GRID */}
+      <div id="ambulance-section">
+        <AmbulanceFleetTracker
+          facilities={facilities}
+          dispatches={dispatches}
+        />
       </div>
 
       {/* DISPATCH SLIP MODAL (Requirement 4) */}
